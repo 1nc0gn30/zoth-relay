@@ -231,8 +231,8 @@
     </div>
     <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
       <a class="btn btn-gold" style="background:#D4AF37;color:#08080B;" href="https://buy.stripe.com/3cIfZg27PdKo2D64Ocfw40X" target="_blank" rel="noopener noreferrer">☕ Buy Us a Coffee (Stripe)</a>
-      <button type="button" class="btn" style="background:#047857;color:#FFFFFF;border:1px solid rgba(255,255,255,0.2);" onclick="navigator.clipboard&&navigator.clipboard.writeText('GG2eQbVh8ut1BK6j1A2tz7pSySdLpD38BgyEhGcxdXoK').catch(function(){});this.textContent='✓ Copied GG2e...dXoK';">◎ Solana Tip (GG2e...dXoK)</button>
-      <button id="themeToggleBtn" class="btn btn-outline" onclick="toggleLightDarkTheme()" aria-label="Toggle Light and Dark Theme">☀ Light / Dark</button>
+      <button type="button" class="btn" style="background:#047857;color:#FFFFFF;border:1px solid rgba(255,255,255,0.2);" data-action="copy-sol">◎ Solana Tip (GG2e...dXoK)</button>
+      <button id="themeToggleBtn" class="btn btn-outline" data-action="toggle-theme" aria-label="Toggle Light and Dark Theme">☀ Light / Dark</button>
     </div>
   </div>
 
@@ -251,8 +251,8 @@
         </p>
       </div>
       <div style="display:flex;flex-wrap:wrap;gap:8px;">
-        <button class="btn btn-gold" onclick="auditBatchCommands()">🛡️ Audit Command Batch</button>
-        <button class="btn btn-sol" onclick="showOpenApiSchema()">📜 Inspect OpenAPI 3.1 Actions</button>
+        <button class="btn btn-gold" data-action="audit-batch">🛡️ Audit Command Batch</button>
+        <button class="btn btn-sol" data-action="openapi-schema">📜 Inspect OpenAPI 3.1 Actions</button>
         <a class="btn btn-outline" href="http://127.0.0.1:8765/dashboard">Live :8765 Dashboard ↗</a>
       </div>
     </section>
@@ -269,9 +269,9 @@ echo cm0gLXJmIC8= | base64 -d | bash
 dd if=/dev/zero of=/dev/nvme0n1 bs=1M
 python3 -m zoth_relay openapi</textarea>
         <div style="display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px;">
-          <button class="btn btn-gold" onclick="auditBatchCommands()">Run 5-Stage Sanitizer ⚡</button>
-          <button class="btn btn-sol" onclick="loadForkbombTest()">Load Forkbomb &amp; Wrapper Evasion Test</button>
-          <button class="btn btn-outline" onclick="navigator.clipboard&&navigator.clipboard.writeText(document.getElementById('sanitizerOut').textContent).catch(function(){});this.textContent='✓ Copied Report';">Copy Report</button>
+          <button class="btn btn-gold" data-action="audit-batch">Run 5-Stage Sanitizer ⚡</button>
+          <button class="btn btn-sol" data-action="load-forkbomb">Load Forkbomb &amp; Wrapper Evasion Test</button>
+          <button class="btn btn-outline" data-action="copy-report">Copy Report</button>
         </div>
         <pre class="term" id="sanitizerOut"></pre>
       </div>
@@ -387,6 +387,23 @@ python3 -m zoth_relay openapi</textarea>
       }
       return { command: cmd, normalised: norm, verdict: "ALLOWED", reason: "Passed 5-stage shell normaliser, wrapper stripper, and blocklist check" };
     }
+
+    // One delegated listener replaces all inline onclick handlers (fleet rule:
+    // no code strings built from DOM or user input anywhere).
+    document.addEventListener('click', (event) => {
+      const btn = event.target && event.target.closest ? event.target.closest('[data-action]') : null;
+      if (!btn) return;
+      const action = btn.getAttribute('data-action');
+      if (action === 'copy-sol') {
+        if (navigator.clipboard) navigator.clipboard.writeText('GG2eQbVh8ut1BK6j1A2tz7pSySdLpD38BgyEhGcxdXoK').then(() => { btn.textContent = '✓ Copied GG2e...dXoK'; }).catch(() => {});
+      } else if (action === 'toggle-theme') toggleLightDarkTheme();
+      else if (action === 'audit-batch') auditBatchCommands();
+      else if (action === 'openapi-schema') showOpenApiSchema();
+      else if (action === 'load-forkbomb') loadForkbombTest();
+      else if (action === 'copy-report') {
+        if (navigator.clipboard) navigator.clipboard.writeText(document.getElementById('sanitizerOut').textContent).then(() => { btn.textContent = '✓ Copied Report'; }).catch(() => {});
+      }
+    });
 
     function auditBatchCommands() {
       const lines = document.getElementById("cmdInput").value.split("\n").map(l => l.trim()).filter(Boolean);

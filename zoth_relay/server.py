@@ -32,7 +32,10 @@ class ExecRequest(BaseModel):
 
 class FileWrite(BaseModel):
     path: str
-    content: str
+    # Bounded at transport level too: the stored file is separately capped by
+    # max_file_bytes, but the JSON body itself must never be unbounded (the
+    # 11 MB ceiling leaves headroom over the default 10 MiB file cap).
+    content: str = Field(..., max_length=11_000_000)
     append: bool = False
     make_dirs: bool = True
 
@@ -86,12 +89,28 @@ def _bearer(headers) -> str:
 
 
 class MCPGuard:
-    """ASGI wrapper: requires a valid agent bearer token (and rate limit) on /mcp."""
+    """ASGI wrapper: requires a valid agent bearer token (and rate limit) on /mcp,
+    and stamps the fleet security-header baseline on EVERY response (including
+    its own 401s): no sniffing, no referrer leak, and an explicit
+    frame-ancestors allowlist INSTEAD of X-Frame-Options (which would break the
+    :3000 studio iframe embed — same rule as the rest of the fleet)."""
 
     def __init__(self, app, relay: Relay):
         self.app, self.relay = app, relay
 
     async def __call__(self, scope, receive, send):
+        async def send_with_headers(message):
+            if message.get("type") == "http.response.start":
+                headers = dict(message.get("headers", []))
+                headers.setdefault(b"x-content-type-options", b"nosniff")
+                headers.setdefault(b"referrer-policy", b"no-referrer")
+                ctype = headers.get(b"content-type", b"").decode("latin1", "ignore")
+                if ctype.startswith("text/html") and b"content-security-policy" not in headers:
+                    headers[b"content-security-policy"] = (
+                        b"frame-ancestors 'self' http://127.0.0.1:* http://localhost:*")
+                message = {**message, "headers": list(headers.items())}
+            await send(message)
+
         if scope["type"] == "http" and scope["path"].rstrip("/") == "/mcp":
             from starlette.requests import Request as SReq
             req = SReq(scope)
@@ -100,10 +119,10 @@ class MCPGuard:
             except RelayError as e:
                 resp = JSONResponse({"detail": e.detail}, status_code=e.status,
                                     headers={"WWW-Authenticate": "Bearer"} if e.status == 401 else None)
-                return await resp(scope, receive, send)
+                return await resp(scope, receive, send_with_headers)
             if scope["path"] == "/mcp/":
                 scope = dict(scope, path="/mcp")
-        return await self.app(scope, receive, send)
+        return await self.app(scope, receive, send_with_headers)
 
 
 def create_app(cfg: Config | None = None, relay: Relay | None = None):
@@ -330,8 +349,11 @@ def create_app(cfg: Config | None = None, relay: Relay | None = None):
     async def dashboard(request: Request):
         if not is_local(request):
             raise HTTPException(404, "not found")
-        return HTMLResponse(DASHBOARD_HTML, headers={"Content-Security-Policy": "default-src 'self'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src 'self' data:",
-                                                     "X-Frame-Options": "DENY", "Cache-Control": "no-store"})
+        # No X-Frame-Options by fleet rule: the :3000 studio embeds this
+        # dashboard, and DENY would blank that iframe. frame-ancestors
+        # allowlists loopback (+ the studio origin) instead.
+        return HTMLResponse(DASHBOARD_HTML, headers={"Content-Security-Policy": "default-src 'self'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src 'self' data:; frame-ancestors 'self' http://127.0.0.1:* http://localhost:*",
+                                                     "Cache-Control": "no-store"})
 
     @app.get("/v1/dashboard/data", include_in_schema=False)
     async def dashboard_data(request: Request, agent: Agent = Depends(auth)):
