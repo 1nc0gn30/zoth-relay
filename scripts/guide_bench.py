@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Synthetic soak test for WS /v1/guide/stream with the REAL AGY, Ollama vision and local TTS.
 
-Starts a private relay instance on 127.0.0.1:<port> from <app_dir> (so 0.4.0 and 0.5.0 can be
+Starts a private relay instance on 127.0.0.1:<port> from <app_dir> (so 0.4.0 and 0.6.0 can be
 compared), using the guide: section of the live mobile config, a throwaway token (random, never
 printed or written outside a temp dir) and its own AGY mirror log. A fake phone sends a scene-change
 frame every `--scene` s (frames sent ~1/s like the app) and a spoken question every `--ask` s.

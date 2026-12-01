@@ -3,9 +3,10 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Zoth Relay v0.5.0 — Multi-Agent Local MCP/HTTP Bridge &amp; Command Sanitizer</title>
+  <link rel="icon" href="data:,">
+  <title>Zoth Relay v0.6.0 — Multi-Agent Local MCP/HTTP Bridge &amp; Command Sanitizer</title>
   <meta name="description" content="Hardened local MCP/HTTP bridge on 127.0.0.1:8765 so multiple AI agents share one ZothOS machine with per-agent tokens, Landlock path sandboxes, 5-stage command blocklist, rate limits, and audit trail.">
-  <meta property="og:title" content="Zoth Relay v0.5.0 — Multi-Agent Local MCP/HTTP Bridge">
+  <meta property="og:title" content="Zoth Relay v0.6.0 — Multi-Agent Local MCP/HTTP Bridge">
   <meta property="og:description" content="Hardened local MCP/HTTP bridge with Landlock sandboxing, per-agent bearer tokens, and 5-stage shell command sanitizer.">
   <meta property="og:type" content="website">
   <meta property="og:url" content="https://zoth.nullai.tech/tools/zoth-relay">
@@ -245,7 +246,7 @@
           <span class="badge">5-STAGE SHELL SANITIZER</span>
           <span class="badge">MCP STREAMABLE HTTP + OPENAPI 3.1</span>
         </div>
-        <h1>Zoth Relay (v0.5.0) — Multi-Agent Local MCP/HTTP Bridge</h1>
+        <h1>Zoth Relay (v0.6.0) — Multi-Agent Local MCP/HTTP Bridge</h1>
         <p class="subtitle">
           Hardened local MCP/HTTP bridge enabling multiple autonomous AI agents (Claude, AGY, Hermes, GPT-Actions, Zela Glasses) to share one ZothOS workstation with per-agent tokens, path sandboxes, command blocklists, rate limits, and immutable JSONL audit trails.
         </p>
@@ -272,6 +273,7 @@ python3 -m zoth_relay openapi</textarea>
           <button class="btn btn-gold" data-action="audit-batch">Run 5-Stage Sanitizer ⚡</button>
           <button class="btn btn-sol" data-action="load-forkbomb">Load Forkbomb &amp; Wrapper Evasion Test</button>
           <button class="btn btn-outline" data-action="copy-report">Copy Report</button>
+          <button class="btn btn-outline" data-action="copy-batch-link" aria-label="Copy shareable audit batch link">Copy Batch Link</button>
         </div>
         <pre class="term" id="sanitizerOut"></pre>
       </div>
@@ -402,6 +404,8 @@ python3 -m zoth_relay openapi</textarea>
       else if (action === 'load-forkbomb') loadForkbombTest();
       else if (action === 'copy-report') {
         if (navigator.clipboard) navigator.clipboard.writeText(document.getElementById('sanitizerOut').textContent).then(() => { btn.textContent = '✓ Copied Report'; }).catch(() => {});
+      } else if (action === 'copy-batch-link') {
+        copyBatchLink(btn);
       }
     });
 
@@ -433,7 +437,7 @@ python3 -m zoth_relay openapi</textarea>
       document.getElementById("profileBadge").textContent = "OPENAPI 3.1.0 SCHEMA";
       document.getElementById("auditOut").textContent = JSON.stringify({
         openapi: "3.1.0",
-        info: { title: "Zoth Relay Local Bridge", version: "0.5.0" },
+        info: { title: "Zoth Relay Local Bridge", version: "0.6.0" },
         servers: [{ url: "http://127.0.0.1:8765" }],
         paths: {
           "/v1/status": { get: { operationId: "getStatus", summary: "Agent sandbox & rate-limit status" } },
@@ -451,6 +455,49 @@ python3 -m zoth_relay openapi</textarea>
       html.setAttribute("data-theme", next);
     }
 
+    // --- Shareable Audit Batch Links (?cmds=) — one-shot prefill + auto-audit ---
+    // Newline-separated commands, URL-encoded; capped at 50 lines / 4000 chars.
+    // Auto-run matches page boot behavior (default batch audits on load).
+    let __batchLinkConsumed = false;
+
+    function applyBatchFromURL() {
+      if (__batchLinkConsumed) return;
+      __batchLinkConsumed = true;
+      let params;
+      try {
+        params = new URLSearchParams(window.location.search);
+      } catch (e) { return; }
+      const raw = params.get('cmds');
+      if (raw == null || raw === '') return;
+      const lines = raw.split('\n').map(l => l.trim()).filter(Boolean).slice(0, 50);
+      if (!lines.length) return;
+      document.getElementById('cmdInput').value = lines.join('\n').slice(0, 4000);
+    }
+
+    function copyBatchLink(fallbackBtn) {
+      const current = document.getElementById('cmdInput').value.split('\n').map(l => l.trim()).filter(Boolean).slice(0, 50).join('\n').slice(0, 4000);
+      const q = new URLSearchParams();
+      q.set('cmds', current);
+      const url = window.location.origin + window.location.pathname + '?' + q.toString();
+      const done = () => { if (fallbackBtn) fallbackBtn.textContent = '✓ Batch Link Copied'; };
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(url).then(done).catch(() => { if (fallbackBtn) fallbackBtn.textContent = 'Copy Blocked'; });
+      } else {
+        const ta = document.createElement('textarea');
+        ta.value = url;
+        document.body.appendChild(ta);
+        ta.select();
+        try {
+          document.execCommand('copy');
+          done();
+        } catch (e) {
+          if (fallbackBtn) fallbackBtn.textContent = 'Copy Blocked';
+        }
+        ta.remove();
+      }
+    }
+
+    applyBatchFromURL();
     auditBatchCommands();
   </script>
   

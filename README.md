@@ -84,6 +84,7 @@ sudo zoth-relay agent remove NAME
 | **OpenAPI 3.1 Actions** | `GET /openapi-actions.json` | Validated OpenAPI 3.1 schema for HTTP tool-calling clients |
 | **Loopback Dashboard** | `GET /dashboard` | Loopback-only (`127.0.0.1` / `::1`) status view requiring `dashboard: true` token; rejects Cloudflare headers |
 | **Health Probe** | `GET /health`, `GET /healthz` | Unauthenticated liveness check (`{"ok": true}`) |
+| **Shareable Audit Batch** | `public/index.html?cmds=<batch>` | `COPY BATCH LINK` serializes the sanitizer textarea into a replayable URL (one-shot prefill, 50-line / 4000-char caps, audited on load) |
 
 Client configuration guides:
 - [Claude & Cursor MCP](docs/claude-cursor-mcp.md)
@@ -116,9 +117,9 @@ Engineered by **Neal Frazier Tech (@1nc0gn30)** ([GitHub (zoth-relay)](https://g
 
 _Machine-generated surface inventory (docs/tools/layerD_probe.py). Do not hand-edit; re-run the probe instead.
 
-**What it does.** Zoth Relay (MCP Agent Bridge) — Zoth Relay (MCP Agent Bridge) (v0.5.0) — Hardened local MCP/HTTP bridge so many AI agents share one ZothOS machine with per-agent tokens, path sandbox, command blocklist, rate limits, and audit trail on 127.0.0.1:8765.
+**What it does.** Zoth Relay (MCP Agent Bridge) — Zoth Relay (MCP Agent Bridge) (v0.6.0) — Hardened local MCP/HTTP bridge so many AI agents share one ZothOS machine with per-agent tokens, path sandbox, command blocklist, rate limits, and audit trail on 127.0.0.1:8765.
 
-**Category.** Swarm & Core  ·  **Version.** 0.5.0  ·  **Execution type.** `local_cli`
+**Category.** Swarm & Core  ·  **Version.** 0.6.0  ·  **Execution type.** `local_cli`
 
 **Architecture & port.** Canonical source: `~/NullAITech/zoth-relay`. Assigned `localPort` **8765** (`http://127.0.0.1:8765`).
 
