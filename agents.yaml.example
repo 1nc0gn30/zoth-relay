@@ -1,23 +1,26 @@
 # Example only — generate real entries with `sudo zoth-relay agent add`.
 agents:
-  muse:
+  zoth-dev:
     token_sha256: "<64 hex chars>"
-    profile: dev                # read-only | workspace | exec | dev (Landlock-sandboxed exec, see docs/muse-code.md)
-    allowed_dirs: [~/agent-workspace/muse]   # dev: exactly one dir
+    profile: dev                # read-only | workspace | exec | dev (Landlock-sandboxed exec)
+    allowed_dirs: [~/agent-workspace/zoth-dev]   # dev: exactly one dir
     dev_ports: "4100-4199"      # dev: the only TCP ports it may bind (127.0.0.1)
     default_timeout: 300        # per-agent overrides (capped by global max_timeout)
     max_timeout: 900
     max_output_bytes: 20971520
     rate_limit_per_minute: 300
-  chatgpt:
+  hermes:
     token_sha256: "<64 hex chars>"
     profile: workspace
-    allowed_dirs: [~/agent-workspace/chatgpt]
-  dots:
+    allowed_dirs: [~/agent-workspace/hermes]
+  quest-vr:
     token_sha256: "<64 hex chars>"
-    profile: read-only
-    allowed_dirs: [~/agent-workspace/shared]
-    allowed_commands: []        # with profile exec: restrict programs, e.g. [git, ls, cat]
+    profile: mobile
+    allowed_dirs: []
+  pixel-mobile:
+    token_sha256: "<64 hex chars>"
+    profile: mobile
+    allowed_dirs: []
   local-admin:
     token_sha256: "<64 hex chars>"
     profile: read-only

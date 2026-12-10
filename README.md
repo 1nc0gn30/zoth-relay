@@ -87,9 +87,9 @@ sudo zoth-relay agent remove NAME
 | **Shareable Audit Batch** | `public/index.html?cmds=<batch>` | `COPY BATCH LINK` serializes the sanitizer textarea into a replayable URL (one-shot prefill, 50-line / 4000-char caps, audited on load) |
 
 Client configuration guides:
+- [Zoth & Quest 3S VR Tailscale Relay](docs/quest-vr-tailscale.md)
 - [Claude & Cursor MCP](docs/claude-cursor-mcp.md)
 - [ChatGPT GPT Actions](docs/chatgpt-gpt-actions.md)
-- [Muse Code (`dev` Landlock profile)](docs/muse-code.md)
 - [Grok Bot](docs/grok-bot.md)
 - [Generic HTTP Agents](docs/generic-agent.md)
 - [Mobile & Wearable API](MOBILE.md)
