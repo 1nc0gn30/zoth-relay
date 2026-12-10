@@ -1,31 +1,37 @@
+<p align="center">
+  <img src="assets/hero-banner.svg" alt="zoth-relay — Sandboxed Multi-Agent HTTP & MCP Relay Daemon" width="100%" />
+</p>
+
 # zoth-relay
 
-Sandboxed multi-agent HTTP, NDJSON streaming, and Model Context Protocol (MCP) relay daemon for ZothOS (Debian Trixie / KDE Plasma) and Parrot OS workstations on `127.0.0.1:8765`.
+Sandboxed multi-agent HTTP, NDJSON streaming, and MCP relay daemon on port 8765 for Linux workstations.
 
-`zoth-relay` allows multiple autonomous AI clients (Claude Code, Cursor, Hermes, custom GPT Actions, mobile wearables, and local scripts) to operate on one Linux host with isolated workspaces, SHA-256 hashed bearer tokens, Landlock kernel sandboxing, per-agent rate limits, and append-only JSON audit logging.
+## What It Does
 
----
+- **Multi-Protocol Agent Relay**: Exposes Streamable HTTP (`/mcp`) and stdio MCP, OpenAPI 3.1 (`/openapi-actions.json`) for Custom GPT Actions, REST `/v1` + NDJSON streaming (`/v1/exec`), and a Tailscale mobile profile (`:8766`, `/v1/ask`) on top of `127.0.0.1:8765`.
+- **SHA-256 Token Registry**: Authenticates multiple AI clients (Claude Code, Cursor, Hermes, custom bots, and mobile clients) via hot-reloaded SHA-256 hashed bearer tokens in `/etc/zoth-relay/agents.yaml`.
+- **Kernel & Filesystem Confinement**: Enforces realpath symlink-aware directory confinement, Landlock kernel filesystem and port sandboxing (`dev` profile), and systemd service hardening (`NoNewPrivileges`, `ProtectSystem=strict`).
+- **Per-Agent Profiles & Rate Limits**: Supports `read-only`, `workspace`, `exec`, `dev`, and `mobile` capability profiles managed via `zoth-relay agent add`.
+- **Append-Only Audit Logging**: Writes structured JSON audit records for every action to `/var/log/zoth-relay/audit.log`.
 
-## Architecture
+## Tech Stack & Structure
 
-```
-Claude / Cursor / Hermes  ─┐  MCP (Streamable HTTP /mcp or stdio)
-Custom GPT Actions        ─┤  OpenAPI 3.1 (/openapi-actions.json)
-CLI & Swarm Workers       ─┤  REST /v1 + NDJSON stream (/v1/exec)
-Wearable / Mobile Clients ─┘  Tailscale mobile profile (:8766 /v1/ask)
-                                      │
-                                      ▼
-                    127.0.0.1:8765  zoth-relay (FastAPI + ASGI MCPGuard)
-                    ├── SHA-256 token registry (/etc/zoth-relay/agents.yaml, hot-reload)
-                    ├── Realpath symlink-aware directory confinement
-                    ├── Landlock kernel filesystem + port sandbox (dev profile)
-                    ├── Systemd service confinement (NoNewPrivileges, ProtectSystem=strict)
-                    └── Structured audit trail (/var/log/zoth-relay/audit.log)
-```
+- **Backend**: Python FastAPI + ASGI `MCPGuard` relay daemon (`127.0.0.1:8765`)
+- **Desktop & TUI**: `bin/zoth-relay-tui`, `electron/main.cjs`, `desktop/zoth-relay.desktop`
+- **Static Docs/Assets**: `netlify.toml` (`publish = "public"`)
 
----
+| Path | Role |
+| :--- | :--- |
+| `install.sh` | System service installer creating `zoth-relay` user, `/etc/zoth-relay/`, and `zoth-relay.service` |
+| `config.yaml.example` | Main relay daemon configuration template (`127.0.0.1:8765`) |
+| `config.mobile.yaml.example` | Tailscale mobile relay configuration template (`:8766`) |
+| `agents.yaml.example` | Agent token and workspace profile registry example |
+| `docs/` | Client integration guides (`claude-cursor-mcp.md`, `chatgpt-gpt-actions.md`, `generic-agent.md`, `grok-bot.md`, `muse-code.md`) |
+| `GUIDE.md`, `MOBILE.md` | Operator setup and mobile companion documentation |
+| `bin/zoth-relay-tui` | Terminal interface launcher |
+| `electron/main.cjs` | Electron desktop shell |
 
-## Quick Start & Installation
+## Quickstart
 
 ### System Service Installation (ZothOS / Debian / Parrot)
 
@@ -35,8 +41,6 @@ cd zoth-relay
 sudo ./install.sh --with-cloudflared
 sudo zoth-relay agent add hermes --profile dev
 ```
-
-On initial installation, `install.sh` provisions an unprivileged `zoth-relay` system user, generates `/etc/zoth-relay/config.yaml`, creates a read-only `local-admin` token (`dashboard: true`), and starts `zoth-relay.service` bound to `127.0.0.1:8765`.
 
 ### Local Development & Test Suite
 
